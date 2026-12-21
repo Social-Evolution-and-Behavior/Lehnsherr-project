@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lehnsherr"
+version = "0.1.0"
+description = "Live ROI trigger for untagged ants: OBB detection, anonymous tracking, Slack alert"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dependencies = [
+    "numpy",
+    "scipy",
+    "opencv-python",
+    "ultralytics>=8.3",
+    "fastapi",
+    "uvicorn",
+    "motifapi>=0.1.10",
+    "pyzmq>=22",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "httpx", "black", "flake8"]
+
+[project.scripts]
+lehnsherr = "lehnsherr.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+lehnsherr = ["static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: needs the real model and video"]
+
+[tool.black]
+line-length = 88
+target-version = ["py310"]

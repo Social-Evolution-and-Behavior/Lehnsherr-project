@@ -1,0 +1,13 @@
+__pycache__/
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+*.mp4
+*.avi
+*.pt
+config.txt
+tracking/
+scripts/compare_amadeus.py
+scripts/__pycache__/
+tests/test_compare.py

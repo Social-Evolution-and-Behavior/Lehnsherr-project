@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>lehnsherr</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <h1>lehnsherr</h1>
+    <span id="session-state" class="badge">idle</span>
+  </header>
+
+  <main>
+    <div class="col">
+    <section class="panel">
+      <h2>Camera</h2>
+      <ul id="source-list"></ul>
+      <button id="rescan-btn">Rescan</button>
+      <label>…or a video / folder to replay (path on this machine)
+        <input type="text" id="source-input" placeholder="/path/video.avi"></label>
+      <button id="preview-btn" type="button">Preview</button>
+      <p id="source-now" class="muted"></p>
+      <p id="error" class="error"></p>
+    </section>
+
+    <section class="panel">
+      <h2>Model</h2>
+      <label>OBB model (.pt, path on this machine)
+        <input type="text" id="model-path" placeholder="…/weights/best.pt"></label>
+      <div class="param-row">Confidence <input type="number" id="model-conf" min="0.01" max="1" step="0.05" value="0.25"></div>
+      <div class="param-row">Image size <input type="number" id="model-imgsz" min="320" max="4096" step="32" value="1024"></div>
+      <div class="param-row">Device
+        <select id="model-device">
+          <option value="auto">auto</option>
+          <option value="cpu">cpu</option>
+          <option value="cuda:0">cuda:0</option>
+        </select></div>
+      <div class="row">
+        <button id="model-browse-btn" type="button">Browse…</button>
+        <button id="model-load-btn" type="button">Load</button>
+      </div>
+      <p id="model-info" class="muted"></p>
+    </section>
+    </div>
+
+    <div class="col">
+    <section class="panel">
+      <h2>View</h2>
+      <label><input type="checkbox" id="video-toggle" checked> Show video</label>
+      <div class="row">
+        <button id="snapshot-btn" type="button">Snapshot</button>
+        <button id="fullscreen-btn" type="button">Fullscreen</button>
+      </div>
+      <div id="video-row">
+        <div id="video-wrap">
+          <div id="video-stage">
+            <img id="video" alt="">
+            <svg id="zone-overlay"></svg>
+          </div>
+        </div>
+        <fieldset id="overlay-toggles">
+          <legend>Overlay</legend>
+          <label><input type="checkbox" id="overlay-tracks" checked> Ants</label>
+          <label><input type="checkbox" id="overlay-unconfirmed"> Unconfirmed</label>
+          <label><input type="checkbox" id="overlay-zone" checked> Zones</label>
+          <p class="muted">Green box = confirmed ant (with its track number),
+          grey = not yet confirmed. Tracking area in grey; the alert zone turns red once fired.</p>
+        </fieldset>
+      </div>
+    </section>
+
+    <section class="panel" id="experiment-panel">
+      <h2>Experiment</h2>
+      <div class="row"><button id="rec-btn" type="button">● Record</button></div>
+      <div class="grid">
+        <span>Filename</span><input type="text" id="rec-name" value="experiment">
+        <span>Recording duration</span><input type="text" id="rec-duration" placeholder="hh:mm:ss (empty = until Stop)">
+        <span>Recording codec</span><input type="text" id="rec-codec" placeholder="Motif's default">
+        <span>Track while recording</span><label><input type="checkbox" id="save-tracking" checked> save tracks and alerts</label>
+        <span>Output folder</span><input type="text" id="output-dir" placeholder="the recordings share">
+      </div>
+      <p class="muted">Record starts the Motif recording on the camera shown
+      above; tracks go where Motif's copy puts the video. A recording stops
+      only with Stop. For a video, Record only saves the tracks.</p>
+    </section>
+    </div>
+
+    <div class="col">
+    <section class="panel">
+      <h2>Status</h2>
+      <dl id="counters"></dl>
+    </section>
+
+    <section class="panel" id="area-panel">
+      <h2>Tracking area <span id="area-state" class="badge">whole frame</span></h2>
+      <p class="muted">Ants are tracked only inside this area. The alert zone
+      must be drawn inside it.</p>
+      <label>Shape
+        <select id="area-shape">
+          <option value="ellipse">ellipse (4+ points on its edge)</option>
+          <option value="rect">rectangle (2 corners)</option>
+          <option value="polygon">polygon (3+ points)</option>
+        </select>
+      </label>
+      <div class="row">
+        <button id="area-draw-btn" type="button">Draw area</button>
+        <button id="area-close-btn" type="button">Finish shape</button>
+        <button id="area-clear-btn" type="button">Clear area</button>
+      </div>
+      <p id="area-drawing" class="muted"></p>
+      <label>Area file (path on this machine)
+        <input type="text" id="area-file" placeholder="/path/area.json"></label>
+      <div class="row">
+        <button id="area-save-btn" type="button">Save</button>
+        <button id="area-load-btn" type="button">Load</button>
+      </div>
+    </section>
+
+    <section class="panel" id="alert-panel">
+      <h2>Zone alert <span id="alert-state" class="badge">off</span></h2>
+      <p class="muted">Add one or more zones: an ant entering any of them
+      triggers the alert.</p>
+      <label>Shape
+        <select id="alert-shape">
+          <option value="rect">rectangle (2 corners)</option>
+          <option value="ellipse">ellipse (4+ points on its edge)</option>
+          <option value="polygon">polygon (3+ points)</option>
+        </select>
+      </label>
+      <div class="row">
+        <button id="alert-draw-btn" type="button">Add zone</button>
+        <button id="alert-close-btn" type="button">Finish shape</button>
+        <button id="alert-clear-btn" type="button">Clear zones</button>
+      </div>
+      <p id="alert-drawing" class="muted"></p>
+      <ul id="alert-zones" class="zone-list"></ul>
+      <label><input type="checkbox" id="alert-enabled"> Alert enabled</label>
+      <label>Slack channel <input type="text" id="alert-channel" placeholder="#channel"></label>
+      <label title="How long a confirmed ant must stay in the zone before the Slack message">Time in zone (s) <input type="number" id="alert-dwell" min="0.1" max="3600" step="0.1"></label>
+      <label>Re-arm
+        <select id="alert-rearm">
+          <option value="manual">manual</option>
+          <option value="auto">auto</option>
+        </select>
+      </label>
+      <label>Empty for (s) before auto re-arm
+        <input type="number" id="alert-rearm-empty" min="1" max="86400" step="1"></label>
+      <label>Box confidence that keeps the zone occupied
+        <input type="number" id="alert-rearm-box-conf" min="0" max="1" step="0.05"></label>
+      <div class="row">
+        <button id="alert-rearm-btn" type="button">Re-arm</button>
+      </div>
+      <label>Zone file (path on this machine)
+        <input type="text" id="alert-file" placeholder="/path/zone.json"></label>
+      <div class="row">
+        <button id="alert-save-btn" type="button">Save</button>
+        <button id="alert-load-btn" type="button">Load</button>
+      </div>
+      <p id="alert-slack" class="muted"></p>
+      <ul id="alert-events"></ul>
+    </section>
+    </div>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
