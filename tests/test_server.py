@@ -214,7 +214,8 @@ class _Motif:
         self.calls.append(endpoint)
         if endpoint.endswith("/recording/start"):
             self.started_with = kw
-            self.filename = f"/mnt/DATA/7/{kw.get('filename', 'x')}_20261221/000000.mp4"
+            # Motif reports the recording's folder, not a file.
+            self.filename = f"/mnt/DATA/7/{kw.get('filename', 'x')}_20261221"
         elif endpoint.endswith("/recording/stop"):
             self.filename = None
         return {"camera_info": {"filename": self.filename}}
@@ -270,7 +271,7 @@ def test_record_starts_motif_and_tracks_go_to_the_share(motif_cam):
     )
     assert r.status_code == 200, r.json()
     st = r.json()
-    assert st["recording"].endswith("exp_20261221/000000.mp4")
+    assert st["recording"] == "/mnt/DATA/7/exp_20261221"
     year = datetime.date.today().year
     assert st["output"] == str(
         tmp

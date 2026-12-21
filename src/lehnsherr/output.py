@@ -84,26 +84,28 @@ def resolve_output_dirs(
     if not save_tracking:
         return None
     if recording_filename:
-        stem = os.path.basename(recording_filename).rsplit(".", 1)[0]
+        # Motif reports the recording's folder; a video path is accepted too.
+        if os.path.splitext(recording_filename)[1]:
+            rec_dir = os.path.dirname(os.path.abspath(recording_filename))
+            stem = os.path.basename(recording_filename).rsplit(".", 1)[0]
+        else:
+            rec_dir = os.path.abspath(recording_filename.rstrip("/"))
+            stem = os.path.basename(rec_dir)
         if output_dir:
             return OutputPaths(
                 _raw(os.path.join(os.path.abspath(output_dir), stem)), stem
             )
         if recordings_root:
             check_share(recordings_root)
-            rec_dir = os.path.dirname(recording_filename)
-            serial = os.path.basename(os.path.dirname(rec_dir))
             folder = os.path.join(
                 recordings_root,
                 str(year or datetime.now().year),
                 host or "motif",
-                serial,
+                os.path.basename(os.path.dirname(rec_dir)),  # camera serial
                 os.path.basename(rec_dir),
             )
             return OutputPaths(_raw(folder), stem)
-        return OutputPaths(
-            _raw(os.path.dirname(os.path.abspath(recording_filename))), stem
-        )
+        return OutputPaths(_raw(rec_dir), stem)
     if output_dir:
         stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
         return OutputPaths(_raw(os.path.abspath(output_dir)), f"live_{stamp}")
@@ -115,14 +117,20 @@ def resolve_output_dirs(
 
 
 class TrackWriter:
-    """One CSV row per matched track per frame (coasting tracks are skipped)."""
+    """One CSV row per matched track per frame (coasting tracks are skipped).
+
+    An existing file is added to, never overwritten: a session restarted on
+    the same recording (after a crash or a reboot) keeps what came before.
+    """
 
     def __init__(self, path: str) -> None:
         os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
         self.path = path
-        self._fh = open(path, "w", newline="", buffering=1, encoding="utf-8")
+        fresh = not os.path.exists(path) or not os.path.getsize(path)
+        self._fh = open(path, "a", newline="", buffering=1, encoding="utf-8")
         self._rows = csv.writer(self._fh)
-        self._rows.writerow(TRACKS_HEADER)
+        if fresh:
+            self._rows.writerow(TRACKS_HEADER)
 
     def write(self, frame: int, time_s: float, tracks: list, zone: Any) -> None:
         for t in tracks:

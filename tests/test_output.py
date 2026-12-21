@@ -75,3 +75,33 @@ def test_a_share_that_is_not_mounted_is_an_error(tmp_path):
             host="h",
             year=2026,
         )
+
+
+def test_motif_reports_the_recording_folder_not_a_file(tmp_path):
+    # What Motif really returns: the recording's folder, no extension.
+    rec = "/mnt/DATA/19061573/ydjc_test_20261221_162507"
+    p = resolve_output_dirs(
+        rec,
+        None,
+        save_tracking=True,
+        recordings_root=str(tmp_path),
+        host="HiResScanner1",
+        year=2026,
+    )
+    want = tmp_path / "2026/HiResScanner1/19061573/ydjc_test_20261221_162507"
+    assert p.raw_dir == str(want / "tracking" / "raw_data")
+    assert p.stem == "ydjc_test_20261221_162507"
+    local = resolve_output_dirs(str(tmp_path / "rec_1"), None, save_tracking=True)
+    assert local.raw_dir == str(tmp_path / "rec_1" / "tracking" / "raw_data")
+    assert local.stem == "rec_1"
+
+
+def test_a_restarted_session_adds_to_the_tracks_file(tmp_path):
+    path = str(tmp_path / "raw" / "x_tracks.csv")
+    for frame in (1, 2):
+        w = TrackWriter(path)
+        w.write(frame, 0.0, [], None)
+        w._rows.writerow([frame])
+        w.close()
+    rows = list(csv.reader(open(path)))
+    assert rows[0][0] == "frame" and [r[0] for r in rows[1:]] == ["1", "2"]
